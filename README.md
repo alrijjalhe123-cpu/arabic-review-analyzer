@@ -157,11 +157,18 @@ How the browser version stays faithful to the Python pipeline:
 - `docs/analyzer.js` is a port of `src/normalize.py` and `src/aspects.py`. The keyword lexicon is generated from
   the Python source (`python -m scripts.build_web_assets`), and `tests/test_web_parity.py` checks that
   JavaScript and Python give **identical** results on all 3,888 reviews.
-- `src/export_onnx.py` converts the model to ONNX with 8-bit weights. `notebooks/publish_browser_model.ipynb`
-  checks it against the PyTorch model on all 584 test reviews before uploading, and falls back to full precision if
-  the 8-bit version disagrees on more than 3% of reviews.
-- In headless Chromium, the browser's probabilities matched ONNX Runtime in Python to within 6×10⁻⁸
-  (`tests/browser/`).
+- `src/export_onnx.py` converts the model to ONNX with 8-bit weights (211 MB instead of 516 MB). Plain 8-bit
+  quantization changed **24%** of test labels, so it uses per-channel scales and keeps the classifier head and the
+  12 feed-forward output projections in full precision.
+- Checked on all 584 test reviews:
+
+  | | Macro-F1 | Same label as PyTorch |
+  |---|---|---|
+  | PyTorch | 0.606 | – |
+  | Plain 8-bit ONNX | 0.567 | 76.2% |
+  | **Final 8-bit ONNX, in the browser** (Chromium, `tests/browser/`) | **0.610** | **97.1%** |
+
+  Scoring all 584 reviews takes about 100 s in the browser on one CPU thread.
 
 Chart colours are a red/blue diverging pair checked for colour-blind readers, in light and dark mode. Every value is
 also in the table.
@@ -170,11 +177,10 @@ also in the table.
 `app.py` is the same demo in Gradio, for running locally (`python app.py`). It uses AraBERT when `MODEL_ID` is set,
 and otherwise the TF-IDF baseline.
 
-| Analyze a review | Store dashboard |
-|---|---|
-| ![Single review](docs/img/demo_review.png) | ![Dashboard](docs/img/demo_dashboard.png) |
+*Screenshots of the live demo, running the fine-tuned AraBERT in the browser:*
 
-*Screenshots of the Gradio version with the TF-IDF fallback model.*
+![Analyze a review](docs/img/web_review.png)
+![Store dashboard](docs/img/web_dashboard.png)
 
 Hosting the Gradio version on Hugging Face Spaces (`notebooks/deploy_to_huggingface.ipynb`) now needs a paid
 PRO account, which is why the live demo runs in the browser instead.

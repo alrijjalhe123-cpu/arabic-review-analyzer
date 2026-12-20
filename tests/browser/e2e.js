@@ -16,7 +16,7 @@ const MODEL_DIR = process.env.MODEL_DIR;
       'content-type': f.endsWith('.wasm') ? 'application/wasm' : 'text/javascript' } });
     return r.fulfill({ status: 404, body: 'not found' });
   });
-  await ctx.route('https://huggingface.co/**', (r) => {
+  if (!process.env.MODEL_HOST) await ctx.route('https://huggingface.co/**', (r) => {
     const u = new URL(r.request().url());
     const m = u.pathname.match(/^\/Hesho-2004\/arabic-review-sentiment\/resolve\/main\/(.+)$/);
     const f = m && path.join(MODEL_DIR, m[1]); hits.push('hf ' + (m ? m[1] : u.pathname));
@@ -25,7 +25,7 @@ const MODEL_DIR = process.env.MODEL_DIR;
   });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
-  await p.goto('http://127.0.0.1:8765/', { waitUntil: 'load' });
+  await p.goto('http://127.0.0.1:8765/' + (process.env.MODEL_HOST ? '?host=' + process.env.MODEL_HOST : ''), { waitUntil: 'load' });
   await p.waitForFunction(() => !document.getElementById('status').classList.contains('loading'), null, { timeout: 120000 });
   console.log('status:', await p.locator('#status').innerText());
   await p.locator('#examples button').first().click();

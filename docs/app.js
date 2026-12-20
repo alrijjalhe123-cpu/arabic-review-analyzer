@@ -36,6 +36,7 @@ function setProgress(id, frac) {
 async function loadModel() {
   const { AutoTokenizer, AutoModelForSequenceClassification, env } = await import(TRANSFORMERS_URL);
   env.allowLocalModels = false;
+  if (params.get("host")) env.remoteHost = params.get("host");   // tests only: serve the model from a local server
   const files = {};
   const progress_callback = (p) => {
     if (p.status === "progress" && p.total) {
@@ -302,7 +303,7 @@ async function main() {
   $("download").addEventListener("click", downloadSummary);
   $("sample").addEventListener("click", async () => {
     const sample = await (await fetch("assets/sample.json")).json();
-    $("pasted").value = sample.slice(0, 150).join("\n");
+    $("pasted").value = sample.slice(0, 100).join("\n");
   });
 
   analyzer = createAnalyzer(await (await fetch("assets/lexicon.json")).json());
