@@ -1,0 +1,61 @@
+{
+  "flagged_reviews": 43,
+  "verdicts": {
+    "label_wrong": 26,
+    "unclear": 12,
+    "model_wrong": 5
+  },
+  "test_size": 584,
+  "confirmed_wrong_labels_share_of_test": 0.0445,
+  "confirmed_wrong_by_dataset_label": {
+    "negative": {
+      "wrong": 8,
+      "of": 120
+    },
+    "neutral": {
+      "wrong": 12,
+      "of": 42
+    },
+    "positive": {
+      "wrong": 6,
+      "of": 422
+    }
+  },
+  "macro_f1": {
+    "baseline": {
+      "original_labels": 0.5823,
+      "corrected_labels": 0.6462
+    },
+    "arabert": {
+      "original_labels": 0.606,
+      "corrected_labels": 0.6647
+    }
+  },
+  "per_class_f1": {
+    "baseline": {
+      "original_labels": {
+        "negative": 0.6553,
+        "neutral": 0.2059,
+        "positive": 0.8855
+      },
+      "corrected_labels": {
+        "negative": 0.728,
+        "neutral": 0.3103,
+        "positive": 0.9001
+      }
+    },
+    "arabert": {
+      "original_labels": {
+        "negative": 0.7064,
+        "neutral": 0.2264,
+        "positive": 0.8851
+      },
+      "corrected_labels": {
+        "negative": 0.795,
+        "neutral": 0.2917,
+        "positive": 0.9076
+      }
+    }
+  },
+  "note": "Only reviews AraBERT flagged were checked, so the real share of wrong labels is at least this high."
+}

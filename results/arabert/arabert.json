@@ -1,0 +1,167 @@
+{
+  "model": "aubmindlab/bert-base-arabertv02-twitter",
+  "date": "2026-12-20",
+  "settings": {
+    "epochs": 4,
+    "lr": 2e-05,
+    "batch_size": 16,
+    "max_len": 128,
+    "warmup_ratio": 0.1,
+    "class_weights": [
+      1.6283999681472778,
+      4.604100227355957,
+      0.4611000120639801
+    ]
+  },
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "transformers": "5.24.1"
+  },
+  "test_macro_f1_mean": 0.6056,
+  "test_macro_f1_std": 0.0019,
+  "baseline_test_macro_f1": 0.5823,
+  "runs": [
+    {
+      "seed": 42,
+      "val_macro_f1": 0.6424,
+      "test_macro_f1": 0.606,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.9273,
+          "val_macro_f1": 0.64
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.6681,
+          "val_macro_f1": 0.6195
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.5026,
+          "val_macro_f1": 0.6387
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.3988,
+          "val_macro_f1": 0.6424
+        }
+      ]
+    },
+    {
+      "seed": 43,
+      "val_macro_f1": 0.6291,
+      "test_macro_f1": 0.6077,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.9116,
+          "val_macro_f1": 0.5616
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.6805,
+          "val_macro_f1": 0.6198
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.4755,
+          "val_macro_f1": 0.6291
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.39,
+          "val_macro_f1": 0.6257
+        }
+      ]
+    },
+    {
+      "seed": 44,
+      "val_macro_f1": 0.6394,
+      "test_macro_f1": 0.6031,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.9157,
+          "val_macro_f1": 0.5884
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.6719,
+          "val_macro_f1": 0.6196
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.496,
+          "val_macro_f1": 0.6235
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.3669,
+          "val_macro_f1": 0.6394
+        }
+      ]
+    }
+  ],
+  "selected_seed": 42,
+  "selected_model_test": {
+    "macro_f1": 0.606,
+    "per_class": {
+      "negative": {
+        "precision": 0.7217391304347827,
+        "recall": 0.6916666666666667,
+        "f1-score": 0.7063829787234043,
+        "support": 120.0
+      },
+      "neutral": {
+        "precision": 0.1875,
+        "recall": 0.2857142857142857,
+        "f1-score": 0.22641509433962265,
+        "support": 42.0
+      },
+      "positive": {
+        "precision": 0.9037037037037037,
+        "recall": 0.8672985781990521,
+        "f1-score": 0.8851269649334945,
+        "support": 422.0
+      },
+      "accuracy": 0.7893835616438356,
+      "macro avg": {
+        "precision": 0.6043142780461621,
+        "recall": 0.6148931768600016,
+        "f1-score": 0.6059750126655071,
+        "support": 584.0
+      },
+      "weighted avg": {
+        "precision": 0.8148059222861933,
+        "recall": 0.7893835616438356,
+        "f1-score": 0.8010256346078893,
+        "support": 584.0
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "negative",
+        "neutral",
+        "positive"
+      ],
+      "matrix": [
+        [
+          83,
+          18,
+          19
+        ],
+        [
+          10,
+          12,
+          20
+        ],
+        [
+          22,
+          34,
+          366
+        ]
+      ]
+    }
+  }
+}

@@ -3,11 +3,11 @@
 Sentiment analysis for Arabic (including Gulf-dialect) e-commerce product reviews,
 built to give online store owners insight into what their customers say.
 
-**Status:** Step 1 of 4 done; the step 2 notebook is ready to run on Colab.
+**Status:** Steps 1 and 2 done (baseline, AraBERT fine-tuning, label-noise audit).
 
 ## Roadmap
 1. ✅ Data cleaning, fixed train/val/test split, classical baseline
-2. 🔄 Fine-tune AraBERT on Google Colab (free GPU) and compare it with the baseline: [`notebooks/finetune_arabert.ipynb`](notebooks/finetune_arabert.ipynb)
+2. ✅ Fine-tune AraBERT on Google Colab (free GPU) and compare it with the baseline: [`notebooks/finetune_arabert.ipynb`](notebooks/finetune_arabert.ipynb)
 3. ⬜ Aspect detection: price, shipping, quality, customer service
 4. ⬜ FastAPI service and dashboard, with a live demo on Hugging Face Spaces
 
@@ -31,23 +31,52 @@ After cleaning, 3,888 reviews remain, in a stratified 70/15/15 split (seed 42) s
 
 ## Results (test set, 584 reviews)
 
-| Model | Macro-F1 | Accuracy |
+| Model | Macro-F1 | Negative F1 | Neutral F1 | Positive F1 | Accuracy |
+|---|---|---|---|---|---|
+| Majority class (always "positive") | 0.28 (validation) | – | – | – | 0.72 |
+| TF-IDF (word + char n-grams) + Linear SVM | 0.582 | 0.655 | 0.206 | 0.886 | 0.800 |
+| **AraBERT-twitter, fine-tuned** | **0.606 ± 0.002** | **0.706** | **0.226** | 0.885 | 0.789 |
+
+AraBERT is the mean ± std of 3 seeds (0.606, 0.608, 0.603); the per-class scores are for
+the seed chosen on validation (`results/arabert/`). AraBERT's main gain is on **negative reviews
+(+5 F1 points)**, which matter most to a store owner. Its accuracy is slightly lower because the
+class-weighted loss trades some positive recall for better minority-class recall.
+
+![AraBERT confusion matrix](results/arabert/arabert_confusion.png)
+
+## Label-noise audit
+
+AraBERT contradicted the dataset label with ≥90% confidence on 43 test reviews. All 43 were
+read by hand (`results/label_audit.csv`):
+
+| Verdict | Reviews | Example |
 |---|---|---|
-| Majority class (always "positive") | 0.28 (validation) | 0.72 |
-| TF-IDF (word + char n-grams) + Linear SVM | **0.58** | 0.80 |
-| AraBERT fine-tuned | coming in step 2 | |
+| Dataset label wrong, model right | **26** | "سيئ جدااا" (very bad), labeled *positive* |
+| Model wrong | 5 | "عيوبه بالنسبة للسعر لا توجد" (no flaws for the price), predicted *negative* |
+| Unclear (mixed "good but…", or no opinion) | 12 | "جيد ولكن المشكلة في التوصيل" |
 
-Per class (baseline): positive 0.89 F1, negative 0.66, neutral 0.21. The
-neutral class is small (7%) and noisy, so it is the main target for improvement.
+- **At least 4.5% of test labels are wrong.** This is a lower bound, since only flagged reviews were checked.
+- **The neutral class is the noisiest: 12 of its 42 test reviews (29%) are clearly positive or negative.**
+  This, not the model, is the main reason neutral F1 stays low.
 
-Model selection uses the validation set only; the test set is scored once.
+Rescored with the 26 labels fixed (`python -m src.audit`):
+
+| Model | Original labels | Corrected labels |
+|---|---|---|
+| TF-IDF + Linear SVM | 0.582 | 0.646 |
+| AraBERT | 0.606 | **0.665** |
+
+Both models gain about 6 points, so the noise was hiding real performance. The gap between
+them stays about 2 points. Because only AraBERT's disagreements were checked, the corrected set
+favours AraBERT slightly, yet the baseline gained a little more, so the comparison holds.
 
 ## Run it
 ```bash
 pip install -r requirements.txt
 python -m src.data        # clean + split
 python -m src.baseline    # train baselines, writes results/baseline.json
-python -m pytest -q       # 9 tests
+python -m src.audit       # rescore on audited labels, writes results/label_audit.json
+python -m pytest -q       # 12 tests
 ```
 
 ### Fine-tuning AraBERT (step 2)
