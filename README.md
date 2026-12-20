@@ -3,11 +3,11 @@
 Sentiment analysis for Arabic (including Gulf-dialect) e-commerce product reviews,
 built to give online store owners insight into what their customers say.
 
-**Status:** Step 1 of 4 done (data pipeline and baseline).
+**Status:** Step 1 of 4 done; the step 2 notebook is ready to run on Colab.
 
 ## Roadmap
 1. ✅ Data cleaning, fixed train/val/test split, classical baseline
-2. ⬜ Fine-tune AraBERT on Google Colab (free GPU) and compare it with the baseline
+2. 🔄 Fine-tune AraBERT on Google Colab (free GPU) and compare it with the baseline: [`notebooks/finetune_arabert.ipynb`](notebooks/finetune_arabert.ipynb)
 3. ⬜ Aspect detection: price, shipping, quality, customer service
 4. ⬜ FastAPI service and dashboard, with a live demo on Hugging Face Spaces
 
@@ -49,3 +49,12 @@ python -m src.data        # clean + split
 python -m src.baseline    # train baselines, writes results/baseline.json
 python -m pytest -q       # 9 tests
 ```
+
+### Fine-tuning AraBERT (step 2)
+Open `notebooks/finetune_arabert.ipynb` in Google Colab, choose a T4 GPU and click **Run all**.
+The notebook:
+- trains `aubmindlab/bert-base-arabertv02-twitter` with a hand-written PyTorch loop
+  (class-weighted loss, mixed precision, linear warmup)
+- runs 3 seeds and reports mean ± std
+- picks the checkpoint on validation only
+- flags test labels the model contradicts with ≥90% confidence, for a label-noise audit
