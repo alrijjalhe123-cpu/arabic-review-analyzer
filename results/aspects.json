@@ -1,0 +1,147 @@
+{
+  "gold_reviews": 300,
+  "gold_reviews_with_aspect": 217,
+  "gold_counts": {
+    "price": 49,
+    "delivery": 21,
+    "quality": 152,
+    "service": 20,
+    "description": 37
+  },
+  "detection": {
+    "lexicon": {
+      "per_aspect": {
+        "price": {
+          "precision": 0.979,
+          "recall": 0.959,
+          "f1": 0.969,
+          "support": 49
+        },
+        "delivery": {
+          "precision": 0.562,
+          "recall": 0.857,
+          "f1": 0.679,
+          "support": 21
+        },
+        "quality": {
+          "precision": 0.934,
+          "recall": 0.75,
+          "f1": 0.832,
+          "support": 152
+        },
+        "service": {
+          "precision": 0.655,
+          "recall": 0.95,
+          "f1": 0.776,
+          "support": 20
+        },
+        "description": {
+          "precision": 0.8,
+          "recall": 0.757,
+          "f1": 0.778,
+          "support": 37
+        }
+      },
+      "macro_f1": 0.807,
+      "micro": {
+        "precision": 0.85,
+        "recall": 0.81,
+        "f1": 0.829,
+        "support": 279
+      }
+    },
+    "weak_ml": {
+      "per_aspect": {
+        "price": {
+          "precision": 1.0,
+          "recall": 0.857,
+          "f1": 0.923,
+          "support": 49
+        },
+        "delivery": {
+          "precision": 0.652,
+          "recall": 0.714,
+          "f1": 0.682,
+          "support": 21
+        },
+        "quality": {
+          "precision": 0.895,
+          "recall": 0.671,
+          "f1": 0.767,
+          "support": 152
+        },
+        "service": {
+          "precision": 0.692,
+          "recall": 0.9,
+          "f1": 0.783,
+          "support": 20
+        },
+        "description": {
+          "precision": 0.793,
+          "recall": 0.622,
+          "f1": 0.697,
+          "support": 37
+        }
+      },
+      "macro_f1": 0.77,
+      "micro": {
+        "precision": 0.855,
+        "recall": 0.717,
+        "f1": 0.78,
+        "support": 279
+      }
+    },
+    "union": {
+      "per_aspect": {
+        "price": {
+          "precision": 0.98,
+          "recall": 0.98,
+          "f1": 0.98,
+          "support": 49
+        },
+        "delivery": {
+          "precision": 0.528,
+          "recall": 0.905,
+          "f1": 0.667,
+          "support": 21
+        },
+        "quality": {
+          "precision": 0.894,
+          "recall": 0.776,
+          "f1": 0.831,
+          "support": 152
+        },
+        "service": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.769,
+          "support": 20
+        },
+        "description": {
+          "precision": 0.806,
+          "recall": 0.784,
+          "f1": 0.795,
+          "support": 37
+        }
+      },
+      "macro_f1": 0.808,
+      "micro": {
+        "precision": 0.821,
+        "recall": 0.839,
+        "f1": 0.83,
+        "support": 279
+      }
+    }
+  },
+  "aspect_sentiment": {
+    "pairs_scored": 213,
+    "whole_review_accuracy": 0.836,
+    "clause_level_accuracy": 0.864,
+    "negative_aspects": {
+      "count": 55,
+      "whole_review_recall": 0.618,
+      "clause_level_recall": 0.691
+    },
+    "reviews_with_mixed_aspects": 22
+  }
+}

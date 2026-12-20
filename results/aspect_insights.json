@@ -1,0 +1,47 @@
+{
+  "reviews": 3888,
+  "aspects": {
+    "price": {
+      "mentions": 648,
+      "share_of_reviews": 0.167,
+      "positive": 0.735,
+      "negative": 0.205,
+      "mixed": 0.06
+    },
+    "delivery": {
+      "mentions": 362,
+      "share_of_reviews": 0.093,
+      "positive": 0.809,
+      "negative": 0.157,
+      "mixed": 0.033
+    },
+    "quality": {
+      "mentions": 1612,
+      "share_of_reviews": 0.415,
+      "positive": 0.691,
+      "negative": 0.241,
+      "mixed": 0.068
+    },
+    "service": {
+      "mentions": 360,
+      "share_of_reviews": 0.093,
+      "positive": 0.853,
+      "negative": 0.122,
+      "mixed": 0.025
+    },
+    "description": {
+      "mentions": 400,
+      "share_of_reviews": 0.103,
+      "positive": 0.743,
+      "negative": 0.228,
+      "mixed": 0.03
+    }
+  },
+  "share_of_all_complaints": {
+    "price": 0.187,
+    "delivery": 0.08,
+    "quality": 0.544,
+    "service": 0.062,
+    "description": 0.128
+  }
+}

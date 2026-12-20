@@ -3,12 +3,12 @@
 Sentiment analysis for Arabic (including Gulf-dialect) e-commerce product reviews,
 built to give online store owners insight into what their customers say.
 
-**Status:** Steps 1 and 2 done (baseline, AraBERT fine-tuning, label-noise audit).
+**Status:** Steps 1–3 done (baseline, AraBERT fine-tuning, label-noise audit, aspect analysis).
 
 ## Roadmap
 1. ✅ Data cleaning, fixed train/val/test split, classical baseline
 2. ✅ Fine-tune AraBERT on Google Colab (free GPU) and compare it with the baseline: [`notebooks/finetune_arabert.ipynb`](notebooks/finetune_arabert.ipynb)
-3. ⬜ Aspect detection: price, shipping, quality, customer service
+3. ✅ Aspect detection and sentiment per aspect: price, delivery, quality, service, description
 4. ⬜ FastAPI service and dashboard, with a live demo on Hugging Face Spaces
 
 ## Data
@@ -70,13 +70,85 @@ Both models gain about 6 points, so the noise was hiding real performance. The g
 them stays about 2 points. Because only AraBERT's disagreements were checked, the corrected set
 favours AraBERT slightly, yet the baseline gained a little more, so the comparison holds.
 
+## Aspect analysis (step 3)
+
+What a store owner wants to know is *what* customers praise or complain about. Each review is
+tagged with the aspects it mentions, and each aspect gets its own sentiment:
+
+> "الخامة ممتازة بس السعر غالي" → quality **positive**, price **negative**
+
+### Gold set
+There was no aspect-labeled Arabic e-commerce data, so 300 random **test** reviews were labeled
+by hand (`data/gold/aspects_gold.csv`): 216 mention at least one aspect.
+
+| Aspect | Covers | Reviews |
+|---|---|---|
+| quality | material, durability, performance, battery, ease of use, size and fit | 152 |
+| price | price, value for money, deals | 49 |
+| description | matches the listing or photos, original vs fake, wrong colour or item, missing parts | 37 |
+| delivery | shipping speed, delays, condition and packaging on arrival | 21 |
+| service | seller, store, honesty, returns, gifts | 19 |
+
+Each aspect is marked `p` (positive), `n` (negative) or `m` (mixed). General praise with no
+specific aspect ("منتج رائع") gets no aspect.
+
+> **Disclosure:** the gold labels were drafted with an AI assistant and are being checked by the
+> author. The same assistant wrote the keyword lexicon after reading these reviews, so the
+> lexicon scores below may be **optimistic**. The lexicon was frozen as v1 after one scoring run,
+> and further tuning needs a new, unseen review set.
+
+### Aspect detection (F1 on the gold set)
+
+| Aspect | Keyword lexicon | ML trained on lexicon labels | Union |
+|---|---|---|---|
+| price | **0.97** | 0.92 | 0.98 |
+| quality | **0.83** | 0.77 | 0.83 |
+| description | **0.78** | 0.70 | 0.80 |
+| service | 0.78 | 0.78 | 0.77 |
+| delivery | 0.68 | 0.68 | 0.67 |
+| **macro** | **0.81** | 0.77 | 0.81 |
+
+- **Keyword lexicon** (`src/aspects.py`): normalized stems that may follow the clitics و ف ب ل ك and ال.
+  It has a rule for the trap "الشحن", which means *charging* as well as *shipping*.
+- **ML on weak labels:** TF-IDF + logistic regression trained on the 2,721 train reviews, using the
+  lexicon's output as labels. It did **not** learn beyond the keywords; it copied their errors and
+  lost precision. That is a common result for weak supervision with little data.
+- Main remaining errors: neutral mentions of receipt ("وصلني الكفر") counted as delivery, and
+  thanks to the store ("شكرا سوق كوم") counted as service.
+
+### Sentiment per aspect
+For the 213 gold aspect mentions (positive or negative) the lexicon found:
+
+| Method | Accuracy | Negative aspects caught |
+|---|---|---|
+| Whole-review sentiment for every aspect | 0.836 | 61.8% |
+| **Clause-level** (split on لكن / بس / الا ان / punctuation) | **0.864** | **69.1%** |
+
+Clause-level sentiment catches **7 points more of the complaints**, which are what matter most.
+The sentiment model here is the TF-IDF baseline; step 4 will use AraBERT.
+
+### What customers talk about (all 3,888 reviews, `python -m src.insights`)
+
+| Aspect | Mentioned in | Positive | Negative | Share of all complaints |
+|---|---|---|---|---|
+| quality | 41.5% | 69.1% | 24.1% | **54.4%** |
+| price | 16.7% | 73.5% | 20.5% | 18.7% |
+| description | 10.3% | 74.3% | 22.8% | 12.8% |
+| delivery | 9.3% | 80.9% | 15.7% | 8.0% |
+| service | 9.3% | 85.3% | 12.2% | 6.2% |
+
+Over half of all complaints are about product quality. After that, the most-criticised aspect
+is products not matching their listing (22.8% negative).
+
 ## Run it
 ```bash
 pip install -r requirements.txt
 python -m src.data        # clean + split
 python -m src.baseline    # train baselines, writes results/baseline.json
 python -m src.audit       # rescore on audited labels, writes results/label_audit.json
-python -m pytest -q       # 12 tests
+python -m src.evaluate_aspects   # aspect detection + aspect sentiment, writes results/aspects.json
+python -m src.insights           # store-owner summary, writes results/aspect_insights.json
+python -m pytest -q       # 20 tests
 ```
 
 ### Fine-tuning AraBERT (step 2)
