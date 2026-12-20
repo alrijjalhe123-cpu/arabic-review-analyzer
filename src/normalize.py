@@ -49,3 +49,15 @@ def is_mostly_arabic(text: str, threshold: float = 0.5) -> bool:
         return False
     arabic = sum("\u0600" <= c <= "\u06FF" for c in letters)
     return arabic / len(letters) >= threshold
+
+
+def bert_clean(text: str) -> str:
+    """Light cleanup for BERT models: keep letters as written, remove only noise.
+
+    Same steps as the Colab fine-tuning notebook, so inference matches training.
+    """
+    t = remove_repeated_text(str(text))
+    t = _URL.sub(" ", t)
+    t = _DIACRITICS.sub("", t).replace(_TATWEEL, "")
+    t = _ELONGATION.sub(r"\1\1", t)
+    return " ".join(t.split())

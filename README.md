@@ -3,13 +3,13 @@
 Sentiment analysis for Arabic (including Gulf-dialect) e-commerce product reviews,
 built to give online store owners insight into what their customers say.
 
-**Status:** Steps 1–3 done (baseline, AraBERT fine-tuning, label-noise audit, aspect analysis).
+**Status:** All 4 steps built. The live demo goes online when `notebooks/deploy_to_huggingface.ipynb` is run.
 
 ## Roadmap
 1. ✅ Data cleaning, fixed train/val/test split, classical baseline
 2. ✅ Fine-tune AraBERT on Google Colab (free GPU) and compare it with the baseline: [`notebooks/finetune_arabert.ipynb`](notebooks/finetune_arabert.ipynb)
 3. ✅ Aspect detection and sentiment per aspect: price, delivery, quality, service, description
-4. ⬜ FastAPI service and dashboard, with a live demo on Hugging Face Spaces
+4. ✅ Web demo and store dashboard (Gradio), deployable to Hugging Face Spaces
 
 ## Data
 `data/raw/PROD.csv` contains 4,272 product reviews scraped from souq.com, from
@@ -140,15 +140,43 @@ The sentiment model here is the TF-IDF baseline; step 4 will use AraBERT.
 Over half of all complaints are about product quality. After that, the most-criticised aspect
 is products not matching their listing (22.8% negative).
 
+## Web demo (step 4)
+
+`app.py` is a Gradio app with three tabs:
+- **Analyze a review:** overall sentiment with probabilities, the aspects mentioned, and the sentiment of
+  each aspect, with the clause it came from.
+- **Store dashboard:** upload a CSV/TXT or paste up to 500 reviews and get headline numbers, a
+  chart of positive vs negative per aspect, a summary table (downloadable as CSV) and the list of complaints.
+- **About:** method, results and limitations.
+
+| Analyze a review | Store dashboard |
+|---|---|
+| ![Single review](docs/demo_review.png) | ![Dashboard](docs/demo_dashboard.png) |
+
+*Screenshots use the TF-IDF fallback model; the deployed demo uses AraBERT.*
+
+The app uses the fine-tuned AraBERT when `MODEL_ID` names it on the Hugging Face Hub. Without it, it
+trains and uses the TF-IDF baseline, so it always runs. Chart colours are a red/blue diverging pair
+checked for colour-blind readers, and every value is also shown as a number and in the table.
+
+### Deploy (Google Colab, about 10 minutes, no GPU needed)
+Open [`notebooks/deploy_to_huggingface.ipynb`](notebooks/deploy_to_huggingface.ipynb) in Colab, enter your
+Hugging Face username, and run all cells. It:
+1. checks the model saved to Google Drive by the fine-tuning notebook on a few known reviews
+2. publishes it as a public model with a model card (`<username>/arabic-review-sentiment`)
+3. creates the Space (`<username>/arabic-review-analyzer`), points it at the model and uploads the app
+4. waits until the Space is running and prints the link
+
 ## Run it
 ```bash
 pip install -r requirements.txt
+python app.py             # web demo on http://127.0.0.1:7860 (MODEL_ID=... to use AraBERT)
 python -m src.data        # clean + split
 python -m src.baseline    # train baselines, writes results/baseline.json
 python -m src.audit       # rescore on audited labels, writes results/label_audit.json
 python -m src.evaluate_aspects   # aspect detection + aspect sentiment, writes results/aspects.json
 python -m src.insights           # store-owner summary, writes results/aspect_insights.json
-python -m pytest -q       # 20 tests
+python -m pytest -q       # 25 tests
 ```
 
 ### Fine-tuning AraBERT (step 2)

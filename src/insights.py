@@ -5,6 +5,7 @@ import pandas as pd
 
 from src.aspects import ASPECTS, aspect_sentiment
 from src.baseline import candidates
+from src.sentiment import BaselineSentiment
 from src.data import ROOT, load_clean, load_splits
 
 
@@ -29,7 +30,7 @@ def summarize(texts, sentiment_model) -> dict:
 
 def main() -> dict:
     s = load_splits()
-    model = candidates()["tfidf_linearsvc"].fit(s["train"]["clean"], s["train"]["label"])
+    model = BaselineSentiment(candidates()["tfidf_linearsvc"].fit(s["train"]["clean"], s["train"]["label"]))
     report = summarize(load_clean()["text"], model)
     (ROOT / "results" / "aspect_insights.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
     print(f"{report['reviews']} reviews")

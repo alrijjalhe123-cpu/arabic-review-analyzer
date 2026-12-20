@@ -20,6 +20,7 @@ from sklearn.pipeline import FeatureUnion, Pipeline
 
 from src.aspects import ASPECTS, aspect_sentiment, detect
 from src.baseline import candidates
+from src.sentiment import BaselineSentiment
 from src.data import ROOT, load_splits
 from src.normalize import normalize
 
@@ -73,8 +74,8 @@ def main() -> dict:
                            "macro_f1": round(float(np.mean([per[a]["f1"] for a in ASPECTS])), 3),
                            "micro": prf(all_gold, all_pred)}
 
-    sentiment_model = candidates()["tfidf_linearsvc"].fit(s["train"]["clean"], s["train"]["label"])
-    whole = sentiment_model.predict(gold_clean)
+    sentiment_model = BaselineSentiment(candidates()["tfidf_linearsvc"].fit(s["train"]["clean"], s["train"]["label"]))
+    whole = sentiment_model.predict(list(gold["text"]))
     rows = []
     for i, text in enumerate(gold["text"]):
         clause = aspect_sentiment(text, sentiment_model)

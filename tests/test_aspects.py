@@ -2,13 +2,14 @@ import numpy as np
 
 from src.aspects import ASPECTS, aspect_sentiment, clauses, detect
 from src.evaluate_aspects import load_gold, prf
+from src.normalize import normalize
 
 
 class KeywordSentiment:
     """Tiny stand-in for the sentiment model, so the tests do not train anything."""
     def predict(self, texts):
         out = []
-        for t in texts:
+        for t in map(normalize, texts):
             if any(w in t for w in ("غالي", "سيي", "متاخر", "ضعيف")):
                 out.append("negative")
             elif any(w in t for w in ("ممتاز", "رايع", "سريع", "حلو")):

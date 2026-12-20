@@ -81,37 +81,37 @@ def detect(text: str) -> list:
 
 
 def clauses(text: str) -> list:
-    parts = _CLAUSE_SPLIT.split(normalize_keep_punct(text))
-    return [normalize(p) for p in parts if normalize(p)]
-
-
-def normalize_keep_punct(text: str) -> str:
-    """Light cleanup that keeps the punctuation the clause splitter needs."""
+    """Raw clause strings of a review, split on punctuation and contrast words."""
     t = re.sub(r"(.)\1{2,}", r"\1\1", str(text))
-    return re.sub(r"[\u064B-\u065F\u0640]", "", t)
+    t = re.sub(r"[\u064B-\u065F\u0640]", "", t)
+    parts = _CLAUSE_SPLIT.split(t)
+    return [p.strip() for p in parts if normalize(p)]
 
 
-def aspect_sentiment(text: str, sentiment_model) -> dict:
+def aspect_sentiment(text: str, sentiment_model, details: bool = False):
     """{aspect: 'p' | 'n' | 'm'} using the clause(s) that mention each aspect.
 
-    sentiment_model: anything with .predict(list_of_clean_texts) -> negative/neutral/positive.
+    sentiment_model: anything with .predict(list_of_raw_texts) -> negative/neutral/positive.
     A clause predicted neutral falls back to the sentiment of the whole review.
+    With details=True, also returns [(clause, prediction, [aspects])] for display.
     """
     found = detect(text)
     if not found:
-        return {}
-    parts = clauses(text) or [normalize(text)]
-    whole = sentiment_model.predict([normalize(text)])[0]
-    preds = sentiment_model.predict(parts)
-    out = {}
+        return ({}, []) if details else {}
+    parts = clauses(text) or [str(text)]
+    preds = sentiment_model.predict([str(text)] + parts)
+    whole, preds = preds[0], preds[1:]
+    out, shown = {}, []
+    for part, pred in zip(parts, preds):
+        shown.append((part, pred, [a for a in found if _mentions(a, normalize(part))]))
     for aspect in found:
         polar = set()
-        for part, pred in zip(parts, preds):
-            if _mentions(aspect, part):
+        for part, pred, aspects_here in shown:
+            if aspect in aspects_here:
                 pred = whole if pred == "neutral" else pred
                 if pred != "neutral":
                     polar.add("p" if pred == "positive" else "n")
         if not polar and whole != "neutral":
             polar.add("p" if whole == "positive" else "n")
         out[aspect] = "m" if len(polar) == 2 else (polar.pop() if polar else "m")
-    return out
+    return (out, shown) if details else out
