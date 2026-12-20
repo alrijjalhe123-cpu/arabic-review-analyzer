@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arabic Customer Review Analyzer · محلل مراجعات العملاء</title>
+  <meta name="description" content="Sentiment and aspect analysis of Arabic e-commerce reviews with a fine-tuned AraBERT model, running in your browser.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="wrap">
+    <h1>Arabic Customer Review Analyzer <span class="ar" lang="ar">· محلل مراجعات العملاء</span></h1>
+    <p class="lead">What customers talk about in Arabic (including Gulf-dialect) product reviews:
+      <b>price, delivery, quality, service</b> and whether the product <b>matches its listing</b>, and how they feel about each.</p>
+    <p class="meta">
+      <span id="status" class="status loading" role="status">Loading the model…</span>
+      <a href="https://github.com/alrijjalhe123-cpu/arabic-review-analyzer">Code, data &amp; evaluation on GitHub</a>
+    </p>
+    <div class="progress" id="load-progress" hidden><div></div></div>
+  </header>
+
+  <nav class="wrap tabs" role="tablist">
+    <button role="tab" aria-selected="true" aria-controls="tab-review" id="t-review">Analyze a review <span lang="ar">· تحليل مراجعة</span></button>
+    <button role="tab" aria-selected="false" aria-controls="tab-dashboard" id="t-dashboard">Store dashboard <span lang="ar">· لوحة المتجر</span></button>
+    <button role="tab" aria-selected="false" aria-controls="tab-about" id="t-about">About <span lang="ar">· عن المشروع</span></button>
+  </nav>
+
+  <main class="wrap">
+    <section id="tab-review" role="tabpanel" aria-labelledby="t-review">
+      <div class="grid2">
+        <div class="card">
+          <label for="review" class="label">Review · المراجعة</label>
+          <textarea id="review" dir="rtl" lang="ar" rows="4" placeholder="اكتب مراجعة منتج هنا..."></textarea>
+          <div class="examples" id="examples" aria-label="Examples"></div>
+          <button id="analyze" class="primary">Analyze · حلّل</button>
+        </div>
+        <div class="card">
+          <div class="label">Overall sentiment</div>
+          <div id="overall" class="overall"><p class="muted">Results appear here.</p></div>
+        </div>
+      </div>
+      <div id="aspect-result" class="card" hidden></div>
+    </section>
+
+    <section id="tab-dashboard" role="tabpanel" aria-labelledby="t-dashboard" hidden>
+      <div class="card">
+        <p class="muted">Upload a CSV (a <code>text</code> or <code>review</code> column) or a TXT file, or paste reviews one per line.
+          Up to 500 reviews. Everything runs in your browser; nothing is uploaded.</p>
+        <div class="grid2">
+          <div>
+            <label class="label" for="file">CSV or TXT file</label>
+            <input type="file" id="file" accept=".csv,.txt">
+          </div>
+          <div>
+            <label class="label" for="pasted">Or paste reviews (one per line)</label>
+            <textarea id="pasted" dir="rtl" lang="ar" rows="6"></textarea>
+          </div>
+        </div>
+        <div class="row-buttons">
+          <button id="sample">Load sample: 150 souq.com reviews</button>
+          <button id="run" class="primary">Analyze reviews</button>
+        </div>
+        <div class="progress" id="dash-progress" hidden><div></div></div>
+        <p id="dash-msg" class="muted" role="status"></p>
+      </div>
+      <div id="dash" hidden>
+        <div class="tiles" id="tiles"></div>
+        <div class="card">
+          <div class="chart-title">How customers feel about each aspect</div>
+          <div class="legend" aria-hidden="true">
+            <span><i class="sw neg"></i>Negative</span><span><i class="sw mix"></i>Mixed</span><span><i class="sw pos"></i>Positive</span>
+          </div>
+          <div id="chart" class="chart"></div>
+        </div>
+        <div class="card">
+          <div class="table-head"><span class="label">Summary by aspect</span><button id="download">Download CSV</button></div>
+          <div class="table-wrap"><table id="summary"></table></div>
+        </div>
+        <div class="card">
+          <div class="label">Complaints (first 50)</div>
+          <div class="table-wrap"><table id="complaints"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-about" role="tabpanel" aria-labelledby="t-about" hidden>
+      <div class="card prose">
+        <h2>How it works</h2>
+        <ol>
+          <li><b>Sentiment:</b> AraBERT (twitter version) fine-tuned on 2,721 souq.com product reviews. Test macro-F1
+            <b>0.606 ± 0.002</b> over 3 seeds vs 0.582 for a TF-IDF + SVM baseline; 0.665 after fixing 26 test labels
+            found wrong in a hand audit. The model runs in your browser (ONNX, 8-bit weights).</li>
+          <li><b>Aspects:</b> an Arabic keyword lexicon that handles dialect and prefixes (و، ف، ب، ل، ال). Macro-F1 <b>0.81</b>
+            on 300 hand-labeled reviews.</li>
+          <li><b>Sentiment per aspect:</b> the review is split on لكن / بس / الا ان and each aspect takes the sentiment of its
+            own clause. This catches 7 points more complaints than whole-review sentiment.</li>
+        </ol>
+        <h2>Limitations</h2>
+        <ul>
+          <li>Trained on one store's reviews (souq.com, 2014–2015); new product types or dialects may score lower.</li>
+          <li>The neutral class is small and noisy, so neutral predictions are the least reliable.</li>
+          <li>Aspect keywords miss unusual wording, and "وصلني" (it reached me) can count as delivery without a real opinion.</li>
+        </ul>
+        <p>Full write-up, data and tests: <a href="https://github.com/alrijjalhe123-cpu/arabic-review-analyzer">github.com/alrijjalhe123-cpu/arabic-review-analyzer</a></p>
+      </div>
+    </section>
+  </main>
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+  <footer class="wrap muted">Built by Hisham Alrejjal · AraBERT by AUB MIND Lab · Runs with Transformers.js</footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

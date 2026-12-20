@@ -1,0 +1,50 @@
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const [S, out, scale] = [process.env.WORK_DIR, process.env.OUT_DIR || '.', Number(process.env.SCALE || 1)];
+const NM = process.env.NODE_MODULES;
+const MODEL_DIR = process.env.MODEL_DIR;
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: scale });
+  const hits = [];
+  await ctx.route('https://cdn.jsdelivr.net/**', (r) => {
+    const u = new URL(r.request().url()); hits.push('cdn ' + u.pathname.split('/').pop());
+    let f;
+    if (u.pathname.includes('@huggingface/transformers')) f = NM + '/@huggingface/transformers/dist/' + path.basename(u.pathname);
+    else if (u.pathname.includes('onnxruntime-web')) f = NM + '/onnxruntime-web/dist/' + path.basename(u.pathname);
+    if (f && fs.existsSync(f)) return r.fulfill({ path: f, headers: { 'access-control-allow-origin': '*',
+      'content-type': f.endsWith('.wasm') ? 'application/wasm' : 'text/javascript' } });
+    return r.fulfill({ status: 404, body: 'not found' });
+  });
+  await ctx.route('https://huggingface.co/**', (r) => {
+    const u = new URL(r.request().url());
+    const m = u.pathname.match(/^\/Hesho-2004\/arabic-review-sentiment\/resolve\/main\/(.+)$/);
+    const f = m && path.join(MODEL_DIR, m[1]); hits.push('hf ' + (m ? m[1] : u.pathname));
+    if (f && fs.existsSync(f)) return r.fulfill({ path: f, headers: { 'access-control-allow-origin': '*' } });
+    return r.fulfill({ status: 404, body: 'Entry not found', headers: { 'access-control-allow-origin': '*' } });
+  });
+  const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  await p.goto('http://127.0.0.1:8765/', { waitUntil: 'load' });
+  await p.waitForFunction(() => !document.getElementById('status').classList.contains('loading'), null, { timeout: 120000 });
+  console.log('status:', await p.locator('#status').innerText());
+  await p.locator('#examples button').first().click();
+  await p.locator('.chips').waitFor({ timeout: 30000 });
+  console.log('chips:', (await p.locator('.chips').innerText()).replace(/\n/g, ' | '));
+  console.log('overall:', (await p.locator('#overall').innerText()).replace(/\n/g, ' '));
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: out + '/web_review.png', clip: { x: 0, y: 0, width: 1100, height: 900 } });
+  await p.getByRole('tab', { name: /Store dashboard/ }).click();
+  await p.locator('#sample').click(); await p.waitForTimeout(800);
+  const t0 = Date.now(); await p.locator('#run').click();
+  await p.waitForFunction(() => document.getElementById('dash-msg').textContent.startsWith('Done'), null, { timeout: 300000 });
+  console.log('dashboard:', ((Date.now() - t0) / 1000).toFixed(1) + 's |', (await p.locator('#tiles').innerText()).replace(/\n/g, ' '));
+  const seg = p.locator('.seg').first(); await seg.hover(); await p.waitForTimeout(300);
+  console.log('tooltip:', await p.locator('#tip').innerText());
+  await p.screenshot({ path: out + '/web_dashboard.png', fullPage: true });
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('#download').click()]);
+  console.log('download:', dl.suggestedFilename(), fs.readFileSync(await dl.path(), 'utf-8').split('\n')[1]);
+  console.log('requests:', [...new Set(hits)].join(', '));
+  console.log('page errors:', errs.length ? errs : 'none');
+  await b.close();
+})().catch((e) => { console.error('FAILED', e); process.exit(1); });

@@ -3,13 +3,14 @@
 Sentiment analysis for Arabic (including Gulf-dialect) e-commerce product reviews,
 built to give online store owners insight into what their customers say.
 
-**Status:** All 4 steps built. The live demo goes online when `notebooks/deploy_to_huggingface.ipynb` is run.
+**Live demo:** https://alrijjalhe123-cpu.github.io/arabic-review-analyzer/ (AraBERT runs in your browser)  
+**Model:** https://huggingface.co/Hesho-2004/arabic-review-sentiment
 
 ## Roadmap
 1. ✅ Data cleaning, fixed train/val/test split, classical baseline
 2. ✅ Fine-tune AraBERT on Google Colab (free GPU) and compare it with the baseline: [`notebooks/finetune_arabert.ipynb`](notebooks/finetune_arabert.ipynb)
 3. ✅ Aspect detection and sentiment per aspect: price, delivery, quality, service, description
-4. ✅ Web demo and store dashboard (Gradio), deployable to Hugging Face Spaces
+4. ✅ Live web demo and store dashboard, running AraBERT in the browser (plus a Gradio version for local use)
 
 ## Data
 `data/raw/PROD.csv` contains 4,272 product reviews scraped from souq.com, from
@@ -142,30 +143,41 @@ is products not matching their listing (22.8% negative).
 
 ## Web demo (step 4)
 
-`app.py` is a Gradio app with three tabs:
-- **Analyze a review:** overall sentiment with probabilities, the aspects mentioned, and the sentiment of
-  each aspect, with the clause it came from.
-- **Store dashboard:** upload a CSV/TXT or paste up to 500 reviews and get headline numbers, a
-  chart of positive vs negative per aspect, a summary table (downloadable as CSV) and the list of complaints.
+The live demo is a static website (`docs/`, served by GitHub Pages) where **AraBERT runs inside the visitor's
+browser** with [Transformers.js](https://huggingface.co/docs/transformers.js). There's no server: it's free to host,
+never sleeps, and the reviews never leave the visitor's computer.
+
+- **Analyze a review:** overall sentiment with probabilities, the aspects mentioned, and the sentiment of each
+  aspect with the clause it came from.
+- **Store dashboard:** upload a CSV/TXT or paste up to 500 reviews and get headline numbers, a chart of
+  positive vs negative per aspect (hover for counts), a summary table (downloadable as CSV) and the list of complaints.
 - **About:** method, results and limitations.
+
+How the browser version stays faithful to the Python pipeline:
+- `docs/analyzer.js` is a port of `src/normalize.py` and `src/aspects.py`. The keyword lexicon is generated from
+  the Python source (`python -m scripts.build_web_assets`), and `tests/test_web_parity.py` checks that
+  JavaScript and Python give **identical** results on all 3,888 reviews.
+- `src/export_onnx.py` converts the model to ONNX with 8-bit weights. `notebooks/publish_browser_model.ipynb`
+  checks it against the PyTorch model on all 584 test reviews before uploading, and falls back to full precision if
+  the 8-bit version disagrees on more than 3% of reviews.
+- In headless Chromium, the browser's probabilities matched ONNX Runtime in Python to within 6×10⁻⁸
+  (`tests/browser/`).
+
+Chart colours are a red/blue diverging pair checked for colour-blind readers, in light and dark mode. Every value is
+also in the table.
+
+### Gradio version (local)
+`app.py` is the same demo in Gradio, for running locally (`python app.py`). It uses AraBERT when `MODEL_ID` is set,
+and otherwise the TF-IDF baseline.
 
 | Analyze a review | Store dashboard |
 |---|---|
-| ![Single review](docs/demo_review.png) | ![Dashboard](docs/demo_dashboard.png) |
+| ![Single review](docs/img/demo_review.png) | ![Dashboard](docs/img/demo_dashboard.png) |
 
-*Screenshots use the TF-IDF fallback model; the deployed demo uses AraBERT.*
+*Screenshots of the Gradio version with the TF-IDF fallback model.*
 
-The app uses the fine-tuned AraBERT when `MODEL_ID` names it on the Hugging Face Hub. Without it, it
-trains and uses the TF-IDF baseline, so it always runs. Chart colours are a red/blue diverging pair
-checked for colour-blind readers, and every value is also shown as a number and in the table.
-
-### Deploy (Google Colab, about 10 minutes, no GPU needed)
-Open [`notebooks/deploy_to_huggingface.ipynb`](notebooks/deploy_to_huggingface.ipynb) in Colab, enter your
-Hugging Face username, and run all cells. It:
-1. checks the model saved to Google Drive by the fine-tuning notebook on a few known reviews
-2. publishes it as a public model with a model card (`<username>/arabic-review-sentiment`)
-3. creates the Space (`<username>/arabic-review-analyzer`), points it at the model and uploads the app
-4. waits until the Space is running and prints the link
+Hosting the Gradio version on Hugging Face Spaces (`notebooks/deploy_to_huggingface.ipynb`) now needs a paid
+PRO account, which is why the live demo runs in the browser instead.
 
 ## Run it
 ```bash
@@ -176,7 +188,7 @@ python -m src.baseline    # train baselines, writes results/baseline.json
 python -m src.audit       # rescore on audited labels, writes results/label_audit.json
 python -m src.evaluate_aspects   # aspect detection + aspect sentiment, writes results/aspects.json
 python -m src.insights           # store-owner summary, writes results/aspect_insights.json
-python -m pytest -q       # 25 tests
+python -m pytest -q       # 26 tests, including JavaScript vs Python parity
 ```
 
 ### Fine-tuning AraBERT (step 2)
